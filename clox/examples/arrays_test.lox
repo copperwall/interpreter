@@ -1,0 +1,28 @@
+fun map(fn, a) {
+  var result = array();
+
+  // Need length
+  for (var i = 0; i < len(a); i = i + 1) {
+    print "Iterating";
+    var temp = get(a, i);
+    print temp;
+
+    push(result, fn(temp));
+  }
+
+  return result;
+}
+
+var before = array();
+
+for (var i = 0; i < 10; i = i + 1) {
+  push(before, i);
+}
+
+print before;
+
+fun square(x) {
+  return x * x;
+}
+
+print map(square, before);

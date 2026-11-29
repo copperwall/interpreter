@@ -39,6 +39,15 @@ ObjFunction *newFunction() {
   return objFunction;
 }
 
+ObjArray *newArray(ValueArray *contents) {
+  ObjArray *array = ALLOCATE_OBJ(ObjArray, OBJ_ARRAY);
+
+  // This copies the value into the new struct?
+  array->values = *contents;
+
+  return array;
+}
+
 ObjClosure *newClosure(ObjFunction *function) {
   ObjUpvalue **upvalues = ALLOCATE(ObjUpvalue *, function->upvalueCount);
 
@@ -186,5 +195,19 @@ void printObject(Value value) {
   case OBJ_INSTANCE:
     printf("%s instance", AS_INSTANCE(value)->klass->name->chars);
     break;
+  case OBJ_ARRAY: {
+    ObjArray *array = AS_ARRAY(value);
+    printf("[");
+    for (int i = 0; i < array->values.count; i++) {
+      printValue(array->values.values[i]);
+
+      if (i < array->values.count - 1) {
+        printf(",");
+      }
+    }
+
+    printf("]");
+    break;
+  }
   }
 }

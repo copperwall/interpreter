@@ -95,6 +95,15 @@ static void freeObject(Obj *object) {
     FREE(ObjInstance, object);
     break;
   }
+  case OBJ_ARRAY: {
+    ObjArray *array = (ObjArray *)object;
+    // If this isn't a pointer, do we need to free?
+    // We probably don't want to free the array values, since we don't own those.
+    // freeValueArray(&array->values);
+    FREE(ObjArray, object);
+    break;
+
+  }
   }
 }
 
@@ -181,6 +190,11 @@ static void blackenObject(Obj *object) {
     ObjInstance *instance = (ObjInstance *)object;
     markObject((Obj *)instance->klass);
     markTable(&instance->fields);
+    break;
+  }
+  case OBJ_ARRAY: {
+    ObjArray *array = (ObjArray *)object;
+    markArray(&array->values);
     break;
   }
   // Nothing to recurse on these types.

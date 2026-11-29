@@ -32,6 +32,9 @@
 #define IS_BOUND_METHOD(value) (isObjType(value, OBJ_BOUND_METHOD))
 #define AS_BOUND_METHOD(value) (((ObjBoundMethod *)AS_OBJ(value)))
 
+#define IS_ARRAY(value) (isObjType(value, OBJ_ARRAY))
+#define AS_ARRAY(value) (((ObjArray *)AS_OBJ(value)))
+
 typedef enum {
   OBJ_FUNCTION,
   OBJ_STRING,
@@ -41,6 +44,7 @@ typedef enum {
   OBJ_CLASS,
   OBJ_INSTANCE,
   OBJ_BOUND_METHOD,
+  OBJ_ARRAY
 } ObjType;
 
 struct Obj {
@@ -56,6 +60,12 @@ typedef struct {
   Chunk chunk;
   ObjString *name;
 } ObjFunction;
+
+typedef struct {
+  Obj obj;
+  // Start with non-pointer, see if we need it to be a pointer
+  ValueArray values;
+} ObjArray;
 
 typedef struct ObjUpvalue {
   Obj obj;
@@ -110,6 +120,8 @@ ObjBoundMethod *newBoundMethod(Value receiver, ObjClosure *method);
 ObjClass *newClass(ObjString *name);
 ObjInstance *newInstance(ObjClass *klass);
 ObjNative *newNative(NativeFn function);
+// Pointer lets it be null for no values
+ObjArray *newArray(ValueArray *contents);
 ObjString *takeString(char *chars, int length);
 ObjString *copyString(const char *chars, int lenght);
 void printObject(Value value);

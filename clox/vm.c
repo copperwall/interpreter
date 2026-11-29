@@ -7,6 +7,7 @@
 #include "object.h"
 #include "table.h"
 #include "value.h"
+#include "math.h"
 #include <iso646.h>
 #include <stdarg.h>
 #include <stdint.h>
@@ -22,6 +23,177 @@ static Value clockNative(int argCount, Value *args) {
   UNUSED(args);
 
   return NUMBER_VAL((double)clock() / CLOCKS_PER_SEC);
+}
+
+// Given an arg count, allocate a  new ObjArray and place those Value pointers in the ValueArray
+static Value createArray(int argCount, Value *args) {
+  // Double check this isn't going to be a segfault issue after function returns.
+  ValueArray contents;
+
+  initValueArray(&contents);
+
+  for (int i = 0; i < argCount; i++) {
+    writeValueArray(&contents, args[i]);
+  }
+
+  ObjArray * array = newArray(&contents);
+
+  return OBJ_VAL(array);
+}
+
+// Currently this function returns nil on error cases,
+// could update to result in runtime error instead.
+static Value arrayIndex(int argCount, Value* args) {
+  // arrayGet(array, index)
+
+  // args[0] needs to be ObjArray value
+  // args[1] needs to be a number value.
+
+  if (argCount != 2) {
+    // error
+    return NIL_VAL;
+  }
+
+  Value arrayVal = args[0];
+
+  if (!IS_ARRAY(arrayVal)) {
+    // error
+    return NIL_VAL;
+  }
+
+  Value indexVal = args[1];
+  if (!IS_NUMBER(indexVal)) {
+    // error
+    return NIL_VAL;
+  }
+
+  double indexDouble = AS_NUMBER(indexVal);
+  ObjArray *array = AS_ARRAY(arrayVal);
+
+  // If value is not an int, error
+  // Could also just truncate the double but that seems bad.
+  if (trunc(indexDouble) != indexDouble) {
+    return NIL_VAL;
+  }
+
+  int indexInt = (int)indexDouble;
+
+  if (indexInt < 0 || indexInt >= array->values.count) {
+    // error, out of bounds.
+    return NIL_VAL;
+  }
+
+  // error cases
+  // index is larger than array count
+  // index is negative (depends if we have special, negative indexing, otherwise maybe not)
+
+  return array->values.values[indexInt];
+}
+
+static Value arrayLength(int argCount, Value *args) {
+  // len(arrayVal);
+  if (argCount != 1) {
+    return NIL_VAL;
+  }
+
+  if (!IS_ARRAY(args[0])) {
+    // needs to be an array
+    return NIL_VAL;
+  }
+
+  ObjArray *array = AS_ARRAY(args[0]);
+
+  return NUMBER_VAL(array->values.count);
+}
+
+static Value arrayPush(int argCount, Value *args) {
+  // arrayGet(array, value)
+
+  // Validation
+  if (argCount != 2)  {
+    // runtimeError("Expected 2 arguments");
+  }
+
+  Value arrayVal = args[0];
+
+  if (!IS_ARRAY(arrayVal)) {
+    // runtimeError("First argument should be of type ObjArray");
+  }
+
+
+  ObjArray *array = AS_ARRAY(arrayVal);
+  Value newValue = args[1];
+
+  writeValueArray(&array->values, newValue);
+
+  return NIL_VAL;
+}
+
+static Value arraySet(int argCount, Value* args) {
+  // arraySet(array, index)
+
+  // args[0] needs to be ObjArray value
+  // args[1] needs to be a number value.
+  // args[2] needs to be a number value.
+
+  // error cases
+  // index is larger than array count
+  // index is negative (depends if we have special, negative indexing, otherwise maybe not)
+  if (argCount != 3) {
+    // error
+    return NIL_VAL;
+  }
+
+  Value arrayVal = args[0];
+
+  if (!IS_ARRAY(arrayVal)) {
+    // error
+    return NIL_VAL;
+  }
+
+  Value indexVal = args[1];
+  if (!IS_NUMBER(indexVal)) {
+    // error
+    return NIL_VAL;
+  }
+
+  double indexDouble = AS_NUMBER(indexVal);
+  ObjArray *array = AS_ARRAY(arrayVal);
+
+  // If value is not an int, error
+  // Could also just truncate the double but that seems bad.
+  if (trunc(indexDouble) != indexDouble) {
+    return NIL_VAL;
+  }
+
+  int indexInt = (int)indexDouble;
+
+  if (indexInt < 0 || indexInt >= array->values.count) {
+    // error, out of bounds.
+    return NIL_VAL;
+  }
+
+  Value newValue = args[2];
+
+  // error cases
+  // index is larger than array count
+  // index is negative (depends if we have special, negative indexing, otherwise maybe not)
+
+  array->values.values[indexInt] = newValue;
+}
+
+static Value arrayDelete(int argCount, Value* args) {
+  // arrayDelete(array, index)
+
+  // args[0] needs to be ObjArray value
+  // args[1] needs to be a number value.
+
+  // error cases
+  // index is larger than array count
+  // index is negative (depends if we have special, negative indexing, otherwise maybe not)
+  //
+  // Behavior, remove entry from list by moving down all elements to the right
+  // and updating the count
 }
 
 static void resetStack() {
@@ -721,6 +893,11 @@ void initVM() {
   vm.initString = copyString("init", 4);
 
   defineNative("clock", clockNative);
+  defineNative("array", createArray);
+  defineNative("push", arrayPush);
+  defineNative("get", arrayIndex);
+  defineNative("set", arraySet);
+  defineNative("len", arrayLength);
 }
 
 void freeVM() {
